@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user account, presence, status, and role metadata",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "profilePhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Female", "Male", "Other", "Prefer not to say"],
+          "maxLength": 24
+        },
+        "dob": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["password", "google.com", "apple.com", "anonymous"],
+          "maxLength": 24
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "profileSetupCompleted": {
+          "type": "boolean"
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "lastLogin": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["Active", "Blocked"],
+          "maxLength": 20
+        },
+        "role": {
+          "type": "string",
+          "enum": ["User", "Moderator", "Admin", "Super Admin"],
+          "maxLength": 20
+        },
+        "isPremium": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "email",
+        "provider",
+        "emailVerified",
+        "profileSetupCompleted",
+        "isOnline",
+        "lastLogin",
+        "lastSeen",
+        "accountStatus",
+        "role",
+        "isPremium",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HealthProfile": {
+      "title": "HealthProfile",
+      "description": "Personal biometric and medical onboarding profile for an authenticated user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "age": { "type": "number" },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "emergencyContact": { "type": "string", "maxLength": 150 },
+        "allergies": { "type": "string", "maxLength": 500 },
+        "medicalConditions": { "type": "string", "maxLength": 500 },
+        "healthGoals": { "type": "string", "maxLength": 500 },
+        "skipped": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "skipped", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Role-based access control registry for administrative accounts",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": { "type": "string", "maxLength": 160 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": ["Super Admin", "Admin", "Moderator"],
+          "maxLength": 20
+        },
+        "active": { "type": "boolean" },
+        "twoFactorEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "fullName", "role", "active", "twoFactorEnabled", "createdAt", "updatedAt"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "Real-time user login session and device telemetry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "loginTime": { "type": "string", "format": "date-time" },
+        "logoutTime": { "type": "string", "format": "date-time" },
+        "lastActivity": { "type": "string", "format": "date-time" },
+        "device": { "type": "string", "enum": ["Web", "Mobile", "Tablet"], "maxLength": 20 },
+        "browser": { "type": "string", "maxLength": 60 },
+        "operatingSystem": { "type": "string", "maxLength": 60 },
+        "ipAddress": { "type": "string", "maxLength": 128 },
+        "country": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "sessionStatus": { "type": "string", "enum": ["Online", "Idle", "TimedOut", "Ended"], "maxLength": 20 }
+      },
+      "required": ["id", "userId", "userName", "userEmail", "loginTime", "lastActivity", "device", "browser", "operatingSystem", "sessionStatus"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative security and action audit trail",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "maxLength": 160 },
+        "adminRole": { "type": "string", "enum": ["Super Admin", "Admin", "Moderator"], "maxLength": 20 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetUserId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "encryptedPayload": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminId", "adminEmail", "adminRole", "action", "details", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Direct user alerts and messages dispatched by administrators",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 600 },
+        "type": { "type": "string", "enum": ["info", "warning", "security"], "maxLength": 20 },
+        "sentBy": { "type": "string", "maxLength": 160 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "message", "type", "sentBy", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User account, presence, status, and role metadata"
+    },
+    "/users/{userId}/healthProfile/{docId}": {
+      "schema": { "$ref": "#/entities/HealthProfile" },
+      "description": "Private biometric onboarding profile belonging to userId"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Verified administrative RBAC records"
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/Session" },
+      "description": "Live user sessions and telemetry"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin action audit log"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User notifications sent by administrators"
+    }
+  }
+}

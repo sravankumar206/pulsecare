@@ -1,0 +1,415 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedOwner() {
+      return isSignedIn()
+        && request.auth.token.email == 'sravankumarj701@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedOwner()
+        || (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        )
+      );
+    }
+
+    function isSuperOrAdmin() {
+      return isSignedIn() && (
+        isBootstrappedOwner()
+        || (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['Super Admin', 'Admin']
+        )
+      );
+    }
+
+    function isValidUserData(data, userId) {
+      return data.keys().hasAll([
+          'id',
+          'fullName',
+          'email',
+          'provider',
+          'emailVerified',
+          'profileSetupCompleted',
+          'isOnline',
+          'lastLogin',
+          'lastSeen',
+          'accountStatus',
+          'role',
+          'isPremium',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'fullName',
+          'email',
+          'phone',
+          'profilePhoto',
+          'gender',
+          'dob',
+          'provider',
+          'emailVerified',
+          'profileSetupCompleted',
+          'isOnline',
+          'lastLogin',
+          'lastSeen',
+          'accountStatus',
+          'role',
+          'isPremium',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == userId
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('profilePhoto' in data) || (data.profilePhoto is string && data.profilePhoto.size() <= 500))
+        && (!('gender' in data) || (data.gender is string && data.gender.size() <= 24 && data.gender in ['Female', 'Male', 'Other', 'Prefer not to say']))
+        && (!('dob' in data) || (data.dob is string && data.dob.size() <= 20))
+        && data.provider is string && data.provider.size() <= 24 && data.provider in ['password', 'google.com', 'apple.com', 'anonymous']
+        && data.emailVerified is bool
+        && data.profileSetupCompleted is bool
+        && data.isOnline is bool
+        && data.lastLogin is timestamp
+        && data.lastSeen is timestamp
+        && data.accountStatus is string && data.accountStatus in ['Active', 'Blocked']
+        && data.role is string && data.role in ['User', 'Moderator', 'Admin', 'Super Admin']
+        && data.isPremium is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHealthProfileData(data, userId) {
+      return data.keys().hasAll(['userId', 'skipped', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId',
+          'heightCm',
+          'weightKg',
+          'age',
+          'bloodGroup',
+          'emergencyContact',
+          'allergies',
+          'medicalConditions',
+          'healthGoals',
+          'skipped',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && (!('heightCm' in data) || (data.heightCm is number && data.heightCm >= 30 && data.heightCm <= 300))
+        && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 1 && data.weightKg <= 500))
+        && (!('age' in data) || (data.age is number && data.age >= 0 && data.age <= 130))
+        && (!('bloodGroup' in data) || (data.bloodGroup is string && data.bloodGroup.size() <= 10))
+        && (!('emergencyContact' in data) || (data.emergencyContact is string && data.emergencyContact.size() <= 150))
+        && (!('allergies' in data) || (data.allergies is string && data.allergies.size() <= 500))
+        && (!('medicalConditions' in data) || (data.medicalConditions is string && data.medicalConditions.size() <= 500))
+        && (!('healthGoals' in data) || (data.healthGoals is string && data.healthGoals.size() <= 500))
+        && data.skipped is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminData(data, adminId) {
+      return data.keys().hasAll(['id', 'email', 'fullName', 'role', 'active', 'twoFactorEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'email', 'fullName', 'role', 'active', 'twoFactorEnabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == adminId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.role is string && data.role in ['Super Admin', 'Admin', 'Moderator']
+        && data.active is bool
+        && data.twoFactorEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionData(data, sessionId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'userName',
+          'userEmail',
+          'loginTime',
+          'lastActivity',
+          'device',
+          'browser',
+          'operatingSystem',
+          'sessionStatus'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'userName',
+          'userEmail',
+          'loginTime',
+          'logoutTime',
+          'lastActivity',
+          'device',
+          'browser',
+          'operatingSystem',
+          'ipAddress',
+          'country',
+          'city',
+          'sessionStatus'
+        ])
+        && isValidId(data.id)
+        && data.id == sessionId
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.userEmail is string && data.userEmail.size() <= 160
+        && data.loginTime is timestamp
+        && (!('logoutTime' in data) || data.logoutTime is timestamp)
+        && data.lastActivity is timestamp
+        && data.device is string && data.device in ['Web', 'Mobile', 'Tablet']
+        && data.browser is string && data.browser.size() <= 60
+        && data.operatingSystem is string && data.operatingSystem.size() <= 60
+        && (!('ipAddress' in data) || (data.ipAddress is string && data.ipAddress.size() <= 128))
+        && (!('country' in data) || (data.country is string && data.country.size() <= 80))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && data.sessionStatus is string && data.sessionStatus in ['Online', 'Idle', 'TimedOut', 'Ended'];
+    }
+
+    function isValidAuditLogData(data, logId) {
+      return data.keys().hasAll(['id', 'adminId', 'adminEmail', 'adminRole', 'action', 'details', 'createdAt'])
+        && data.keys().hasOnly(['id', 'adminId', 'adminEmail', 'adminRole', 'action', 'targetUserId', 'details', 'encryptedPayload', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == logId
+        && isValidId(data.adminId)
+        && data.adminEmail is string && data.adminEmail.size() <= 160
+        && data.adminRole is string && data.adminRole in ['Super Admin', 'Admin', 'Moderator']
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && (!('targetUserId' in data) || (data.targetUserId is string && data.targetUserId.size() <= 128))
+        && data.details is string && data.details.size() <= 500
+        && (!('encryptedPayload' in data) || (data.encryptedPayload is string && data.encryptedPayload.size() <= 1200))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotificationData(data, notifId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'message', 'type', 'sentBy', 'read', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'message', 'type', 'sentBy', 'read', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == notifId
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.type is string && data.type in ['info', 'warning', 'security']
+        && data.sentBy is string && data.sentBy.size() <= 160
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserData(incoming(), userId)
+        && incoming().id == request.auth.uid
+        && incoming().accountStatus == 'Active'
+        && incoming().isPremium == false
+        && (
+          incoming().role == 'User'
+          || (isBootstrappedOwner() && incoming().role == 'Super Admin')
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserData(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().provider == existing().provider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && (!('accountStatus' in existing()) ? incoming().accountStatus == 'Active' : incoming().accountStatus == existing().accountStatus)
+            && (!('isPremium' in existing()) ? incoming().isPremium == false : incoming().isPremium == existing().isPremium)
+            && (!('role' in existing())
+              ? (incoming().role == 'User' || (isBootstrappedOwner() && incoming().role == 'Super Admin'))
+              : incoming().role == existing().role)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'phone',
+              'profilePhoto',
+              'gender',
+              'dob',
+              'emailVerified',
+              'profileSetupCompleted',
+              'isOnline',
+              'lastLogin',
+              'lastSeen',
+              'accountStatus',
+              'role',
+              'isPremium',
+              'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && (
+              incoming().role == existing().role
+              || isSuperOrAdmin()
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'phone',
+              'accountStatus',
+              'isPremium',
+              'emailVerified',
+              'role',
+              'isOnline',
+              'lastSeen',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isSuperOrAdmin());
+
+      match /healthProfile/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidHealthProfileData(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidHealthProfileData(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'heightCm',
+            'weightKg',
+            'age',
+            'bloodGroup',
+            'emergencyContact',
+            'allergies',
+            'medicalConditions',
+            'healthGoals',
+            'skipped',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isSuperOrAdmin());
+      }
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(adminId)
+        && isValidAdminData(incoming(), adminId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(adminId) && isBootstrappedOwner() && incoming().role == 'Super Admin' && incoming().active == true)
+          || isSuperOrAdmin()
+        );
+
+      allow update: if isValidId(adminId)
+        && isSuperOrAdmin()
+        && isValidAdminData(incoming(), adminId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(adminId) && isSuperOrAdmin();
+    }
+
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+
+      allow create: if isValidId(sessionId)
+        && isSignedIn()
+        && isValidSessionData(incoming(), sessionId)
+        && incoming().userId == request.auth.uid
+        && incoming().loginTime == request.time
+        && incoming().lastActivity == request.time;
+
+      allow update: if isValidId(sessionId)
+        && isValidSessionData(incoming(), sessionId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().loginTime == existing().loginTime
+        && (
+          (isSignedIn() && existing().userId == request.auth.uid)
+          || isAdmin()
+        );
+
+      allow delete: if isValidId(sessionId) && isSuperOrAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidId(logId)
+        && isAdmin()
+        && isValidAuditLogData(incoming(), logId)
+        && incoming().adminId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+
+      allow create: if isValidId(notifId)
+        && isAdmin()
+        && isValidNotificationData(incoming(), notifId)
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(notifId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidNotificationData(incoming(), notifId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+
+      allow delete: if isValidId(notifId) && isSuperOrAdmin();
+    }
+  }
+}

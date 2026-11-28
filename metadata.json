@@ -1,0 +1,6 @@
+{
+  "name": "PulseCare",
+  "description": "Personalized AI healthcare, medical report analysis, medication management, and family wellness platform.",
+  "requestFramePermissions": ["microphone", "camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
