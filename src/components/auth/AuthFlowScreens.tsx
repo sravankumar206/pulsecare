@@ -313,7 +313,18 @@ export const AuthFlowScreens: React.FC<{
                 role="alert"
                 className="mt-4 rounded-2xl border border-[#EF4444]/30 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-[#EF4444] dark:bg-rose-950/40"
               >
-                {formError}
+                <p>{formError}</p>
+                {formError.includes('Domain Not Authorized') && typeof window !== 'undefined' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(window.location.hostname);
+                    }}
+                    className="mt-2 inline-flex items-center rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                  >
+                    Copy domain: {window.location.hostname}
+                  </button>
+                )}
               </div>
             )}
 

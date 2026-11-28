@@ -102,6 +102,14 @@ export function mapAuthError(err: unknown): string {
       return 'Network Error — Please check your internet connection and try again.';
     case 'auth/too-many-requests':
       return 'Too Many Attempts — Please wait a few minutes before trying again.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `Domain Not Authorized (${host}) — Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, or sign in with Email & Password.`;
+    }
+    case 'auth/popup-blocked':
+      return 'Popup Blocked — Please allow popups for this site in your browser and try Google/Apple Sign-In again.';
+    case 'auth/cancelled-popup-request':
+      return 'Sign-in popup was superseded by another request. Please try again.';
     case 'auth/popup-closed-by-user':
       return 'Sign-in popup was closed before completing authentication.';
     case 'auth/operation-not-allowed':
@@ -109,6 +117,10 @@ export function mapAuthError(err: unknown): string {
     case 'auth/user-disabled':
       return 'This account has been disabled. Contact support for assistance.';
     default:
+      if (msg.toLowerCase().includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        return `Domain Not Authorized (${host}) — Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, or sign in with Email & Password.`;
+      }
       if (msg.toLowerCase().includes('network')) {
         return 'Network Error — Please check your connection.';
       }
